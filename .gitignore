@@ -1,0 +1,19 @@
+# Python / virtual environment
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# App data and secrets — NEVER commit these
+*.db
+*.sqlite3
+server_config.json
+secret_key.txt
+*.pem
+LicenseAdmin/
+OWNER_LICENSE.txt
+
+# Backups and local runtime files
+backups/
+data/
+*.log
