@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h2>Verification Reports — Not Found on Facebook</h2>
+<div class="card"><p class="muted">Only channels verified as NOT FOUND appear here. FOUND and UNABLE TO VERIFY channels are excluded. A channel is only listed after a completed verification found no relevant Facebook page — failed or incomplete searches stay UNABLE TO VERIFY and never appear here.</p>
+<p><a class="btn" href="/facebook/login" style="background:#1877F2">Continue with Facebook</a> <span class="muted">Sign in on facebook.com to assist verification (optional).</span></p>
+{% if rows %}<table><tr><th>Channel</th><th>Country</th><th>Status</th><th>Method</th><th>Verified</th><th>Notes</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="{{ r.url }}" target="_blank">{{ r.name }}</a><br><span class="muted">{{ r.subscriber_count }} subscribers</span></td><td>{{ r.country }}</td><td><span class="badge notfound">{{ r.fb_status }}</span></td><td>{{ r.method or '—' }}</td><td>{{ r.verified_date or '—' }}</td><td>{{ r.notes or '' }}</td><td><a class="btn secondary small" href="/channel/{{ r.id }}">Review Verification</a></td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No channels are verified as NOT FOUND on Facebook yet.</div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h2>{{ heading }}</h2>
+<div class="card">
+  <p style="font-size:2rem;margin:0 0 .5rem">🔌</p>
+  <p>{{ message }}</p>
+  <p class="muted">No data was lost — everything you saved in CreatorGap AI is still here.</p>
+  <p>
+    <a class="btn" href="/">Go to Dashboard</a>
+    <a class="btn" href="javascript:history.back()">Go Back</a>
+  </p>
+</div>
+{% endblock %}

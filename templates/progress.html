@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% block content %}
+<h2>Research in Progress</h2>
+<div class="card"><div id="stages"></div><p id="status" class="muted">Starting…</p><p id="counts" class="muted"></p><p id="warning"></p><div id="actions"></div>
+<p class="muted">You can safely leave this page and use other sections — the research keeps running. Come back any time via <b>Research History → Live Progress</b> or the <b>Research Results</b> page, which shows channels live as they qualify.</p></div>
+<script>
+const STAGES = {{ stages|tojson }};
+const SID = {{ session_id }};
+let failures = 0, stopped = false;
+function renderStages(d){
+  const states = {};
+  (d.stages || []).forEach(s => states[s.name] = s.state);
+  document.getElementById('stages').innerHTML = STAGES.map(s => {
+    const st = states[s] || 'pending';
+    const icon = st === 'done' ? '✅' : (st === 'current' ? '🔄' : (st === 'error' ? '❌' : '⬜'));
+    return '<div class="progress-stage">' + icon + ' ' + s + '</div>';
+  }).join('');
+}
+function showError(d){
+  document.getElementById('status').innerHTML = '❌ ' + (d.error || 'Research stopped. Your research so far is saved — please press Retry.')
+    + (d.error_stage ? '<br><span class="muted">Stopped at step: ' + d.error_stage + '</span>' : '');
+  document.getElementById('actions').innerHTML =
+    '<a class="btn" href="/research/' + SID + '/run">Retry</a> ' +
+    '<a class="btn" href="/results?session=' + SID + '">View Saved Results</a> ' +
+    '<a class="btn" href="/research/new">Start New Research</a>';
+}
+async function poll(){
+  if (stopped) return;
+  try {
+    const r = await fetch('/research/' + SID + '/status', {headers: {'Accept': 'application/json'}});
+    // Defensive: a non-JSON or failed response is treated as a transient
+    // hiccup and retried silently — the user NEVER sees a raw "HTTP 200" /
+    // status-code error. Only a real, persisted session error (reported in
+    // the JSON itself) shows the friendly error box.
+    if (!r.ok && r.status !== 404) throw new Error('transient');
+    const d = await r.json();
+    failures = 0;
+    renderStages(d);
+    if (d.status === 'complete') {
+      stopped = true;
+      document.getElementById('status').textContent = '✅ Research complete — opening your results…';
+      location.href = '/results?session=' + SID;
+      return;
+    }
+    if (d.status === 'error' || d.status === 'partial') { stopped = true; showError(d); return; }
+    if (d.status === 'unknown') { stopped = true; document.getElementById('status').textContent = 'This research session no longer exists.'; return; }
+    document.getElementById('status').textContent = 'Status: ' + d.status + (d.stage ? ' — current step: ' + d.stage : '');
+    let countsText = 'Discovered so far: ' + (d.discovered || 0) + ' · Qualified so far: ' + (d.qualified || 0);
+    const fv = d.facebook_verification;
+    if (fv && fv.total > 0) {
+      countsText += ' · Facebook Verification: Total ' + fv.total + ' · Verified ' + fv.verified + ' · Pending ' + fv.pending + ' · Unable to Verify ' + fv.unable;
+    }
+    document.getElementById('counts').textContent = countsText;
+    if (d.warning) document.getElementById('warning').innerHTML = '⚠️ ' + d.warning;
+    setTimeout(poll, 2000);
+  } catch (e) {
+    failures++;
+    setTimeout(poll, Math.min(2000 + failures * 1000, 8000));
+  }
+}
+poll();
+</script>{% endblock %}

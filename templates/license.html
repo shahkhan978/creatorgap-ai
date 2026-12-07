@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block content %}
+<h2>License</h2>
+<div class="card">
+<h3>Current License</h3>
+<p>Status: <b>{{ status.status }}</b></p>
+{% if status.name %}<p>Licensed to: <b>{{ status.name }}</b></p>{% endif %}
+{% if status.plan %}<p>Plan: <b>{{ status.plan }}</b></p>{% endif %}
+{% if status.expires %}<p>Expires: <b>{% if status.expires == 'never' %}Never (permanent){% else %}{{ status.expires }}{% endif %}</b></p>{% endif %}
+{% if status.days_remaining is not none %}<p>Days remaining: <b>{{ status.days_remaining }}</b></p>{% endif %}
+<p>Version: <b>CreatorGap AI {{ version }}</b></p>
+{% if status.status == 'Active' %}
+<form method="post" action="/license" onsubmit="return confirm('Deactivate this license? You will need the key again to reactivate.')">
+<input type="hidden" name="action" value="deactivate">
+<button class="btn secondary">Deactivate License</button></form>
+{% endif %}
+</div>
+<div class="card">
+<h3>Activate a License Key</h3>
+<p>Paste the license key you received from the owner of CreatorGap AI. The key works offline — no internet is needed to activate it. Without a valid license, New Research, AI Assistants and Exports are locked, but you can still view your Dashboard, Results and History.</p>
+<form method="post" action="/license">
+<input type="hidden" name="action" value="activate">
+<label>License Key</label>
+<textarea name="license_key" id="license_key" rows="3" placeholder="Paste your license key here" style="width:100%"></textarea>
+<p class="muted" id="key_hint">A complete key is one long line of about 180 characters. Spaces, line breaks and tabs are fine — they are ignored. If your paste is much shorter than that, you copied only part of the key: please copy the WHOLE key and paste it again.</p>
+<p class="muted">Characters pasted: <b id="key_len">0</b></p>
+<script>
+(function(){
+  var box = document.getElementById('license_key');
+  var out = document.getElementById('key_len');
+  if (!box || !out) return;
+  var update = function(){ out.textContent = box.value.replace(/\s/g, '').length; };
+  box.addEventListener('input', update);
+})();
+</script>
+<button class="btn">Activate License</button></form>
+</div>
+{% endblock %}

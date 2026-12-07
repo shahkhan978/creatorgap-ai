@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% block content %}
+<h2>API &amp; Account Integration</h2>
+<p class="muted">You supply your own API keys. Keys are stored only on this computer (server-side), shown masked, and never appear in exports, logs or page source. Statuses are honest: Not Configured / Not Connected / Connected / Connection Error / Expired / Coming Soon.</p>
+
+{% macro apicard(title, provider, fields, note='') %}
+<div class="card"><h3>{{ title }}</h3>
+<p>Status: <span class="badge">{{ configs[provider].status }}</span></p>
+{% if note %}<p class="muted">{{ note }}</p>{% endif %}
+<form method="post" action="/integrations/{{ provider }}/save">
+{% for field,label,ph in fields %}<label>{{ label }}</label>
+<input name="{{ field }}" type="{{ 'password' if ('key' in field or 'secret' in field) else 'text' }}" placeholder="{{ ph }}" value="{{ '' if ('key' in field or 'secret' in field) else configs[provider].config.get(field,'') }}">
+{% if 'key' in field or 'secret' in field %}<p class="muted">Saved value: {{ configs[provider].config.get(field) or 'not set' }} (leave blank to keep existing)</p>{% endif %}
+{% endfor %}
+<button class="btn">Save</button></form>
+<form method="post" action="/integrations/{{ provider }}/test" style="display:inline"><button class="btn secondary">Test Connection</button></form>
+<form method="post" action="/integrations/{{ provider }}/delete" style="display:inline" onsubmit="return confirm('Delete this configuration?')"><button class="btn danger">Delete / Disconnect</button></form>
+</div>{% endmacro %}
+
+{{ apicard('YouTube Data API v3','youtube',[('api_key','API Key','AIza…')], 'Get a free key from Google Cloud Console → YouTube Data API v3. Quota is limited; the app caches and deduplicates searches.') }}
+{{ apicard('Google Trends','trends',[('provider_name','Provider','pytrends (unofficial alternative)')], 'The official Google Trends API has limited (alpha) access. This app uses pytrends as an alternative when installed; otherwise it honestly reports trend data as unavailable and never fabricates scores.') }}
+{{ apicard('OpenAI — ChatGPT','openai',[('api_key','API Key','sk-…')], 'API billing is separate from a ChatGPT subscription.') }}
+{{ apicard('Anthropic — Claude','anthropic',[('api_key','API Key','sk-ant-…')], 'API billing is separate from a Claude subscription.') }}
+{{ apicard('Google Gemini','gemini',[('api_key','API Key','AIza…')], 'API billing is separate from a Gemini subscription.') }}
+
+<div class="card"><h3>Facebook / Meta</h3>
+{% if not fb_developer_configured %}<div class="banner-warn">Status: Not Configured — developer setup required before the "Continue with Facebook" button can open the Facebook sign-in page (one-time setup, see META_SETUP.md). You can still connect right now with an access token below instead.</div>{% endif %}
+<p>Status: <span class="badge">{{ configs['facebook'].status }}</span>{% if fb_account %} — connected account: <b>{{ fb_account }}</b>{% endif %}{% if fb_account %} — <b>{{ fb_method }}</b>{% endif %}</p>
+<p>Facebook verification connection: <b>{{ fb_display }}</b> — automatic verification of discovered YouTube channels runs in the background with this account (official Meta Graph API only).</p>
+<p class="muted">{{ oauth_note }}</p>
+<p class="muted">Meta App credentials are configured by the <b>developer</b> on the backend (environment variables
+<code>META_APP_ID</code> / <code>META_APP_SECRET</code>, or the server-side <code>server_config.json</code> file).
+There are deliberately <b>no</b> App ID or App Secret fields here — you never type those into CreatorGap AI.
+{% if not fb_developer_configured %}Developer configuration is <b>not present yet</b>, so the button below will honestly
+explain that Facebook Login is awaiting developer configuration — use the access-token option underneath instead.{% endif %}</p>
+<p><a class="btn" href="/facebook/login" style="background:#1877F2;font-size:1.05em;padding:10px 22px">Continue with Facebook</a>
+{% if fb_account %} <a class="btn secondary" href="/facebook/login">Reconnect Facebook</a>{% endif %}</p>
+<form method="post" action="/integrations/facebook/test" style="display:inline"><button class="btn secondary">Test Connection</button></form>
+<form method="post" action="/facebook/disconnect" style="display:inline" onsubmit="return confirm('Disconnect Facebook and remove the stored token?')"><button class="btn danger">Disconnect</button></form>
+
+<hr>
+<h4>Or connect with an Access Token</h4>
+<p class="muted">Use whichever way is easier for you — this and "Continue with Facebook" do the same job.
+How to get a token: go to <b>developers.facebook.com → Tools → Graph API Explorer</b>, select your Meta App,
+click <b>Generate Access Token</b> and copy it (it starts with <code>EAA…</code>). For a Page token, select
+your Facebook Page in the Explorer instead of your user account. A token is like a password — <b>never share it</b>;
+you can revoke it anytime from Facebook Settings → Apps and Websites. User tokens expire after a while
+(about 60 days for a long-lived token) — when one expires, generate a fresh token and paste it again.
+A token does <b>not</b> bypass Meta's permissions: full public Page search still needs Page Public Content Access approval.</p>
+<form method="post" action="/facebook/connect-token">
+<label>Facebook Access Token</label>
+<input name="access_token" type="password" placeholder="EAA…" autocomplete="off">
+<label>Page Access Token <span class="muted">(optional — for a Facebook Page you manage)</span></label>
+<input name="page_access_token" type="password" placeholder="EAA… (optional)" autocomplete="off">
+<label style="font-weight:normal"><input type="checkbox" onclick="var f=this.form;f.access_token.type=this.checked?'text':'password';f.page_access_token.type=this.checked?'text':'password';"> Show tokens while typing</label><br>
+<button class="btn" style="background:#1877F2">Connect with Token</button>
+{% if configs['facebook'].config.get('access_token') %}<span class="muted">Saved token: {{ configs['facebook'].config.get('access_token') }}</span>{% endif %}
+</form>
+</div>
+
+<div class="card"><h3>Other Future Providers</h3><p class="muted">Status: <span class="badge">Coming Soon</span> — the provider architecture is modular; new search, trend, keyword and AI providers can be added under <code>providers/</code> without changing the core app.</p></div>
+{% endblock %}

@@ -1,0 +1,33 @@
+<!doctype html><html lang="en" data-theme="{{ theme }}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>CreatorGap AI — {{ title }}</title>
+<link rel="icon" href="{{ url_for('static', filename='logo.svg') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}"></script></head><body>
+<aside>
+ <div class="brand"><img src="{{ url_for('static', filename='logo.svg') }}" alt="CreatorGap AI logo">
+ <div><h1>CreatorGap AI</h1><small>by Sadiq</small></div></div>
+ <nav>
+  <h4>MAIN</h4>
+  <a href="/" class="{{ 'active' if page=='dashboard' }}">📊 Dashboard</a>
+  <a href="/research/new" class="{{ 'active' if page=='research' }}">🔍 New Research</a>
+  <a href="/results" class="{{ 'active' if page=='results' }}">🏆 Research Results</a>
+  {% if active_research %}<a href="/results?session={{ active_research.id }}" class="live-nav"><span class="live-dot"></span> LIVE: {{ active_research.niche }}</a>{% endif %}
+  <a href="/verification-reports" class="{{ 'active' if page=='verification' }}">📘 Verification Reports</a>
+  <a href="/history" class="{{ 'active' if page=='history' }}">🕘 Research History</a>
+  <a href="/saved" class="{{ 'active' if page=='saved' }}">⭐ Saved Channels</a>
+  <a href="/keywords" class="{{ 'active' if page=='keywords' }}">🔑 Keyword Manager</a>
+  <a href="/exports" class="{{ 'active' if page=='exports' }}">⬇️ Export Center</a>
+  <h4>AI ASSISTANTS</h4>
+  <a href="/assistant/openai" class="{{ 'active' if page=='ai-openai' }}">💬 ChatGPT</a>
+  <a href="/assistant/anthropic" class="{{ 'active' if page=='ai-anthropic' }}">💬 Claude</a>
+  <a href="/assistant/gemini" class="{{ 'active' if page=='ai-gemini' }}">💬 Gemini</a>
+  <h4>SETTINGS</h4>
+  <a href="/license" class="{{ 'active' if page=='license' }}">🪪 License</a>
+  <a href="/integrations" class="{{ 'active' if page=='integrations' }}">🔌 API &amp; Account Integration</a>
+  <a href="/settings" class="{{ 'active' if page=='settings' }}">⚙️ Application Settings</a>
+ </nav>
+</aside>
+<main>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{cat}}">{{ msg }}</div>{% endfor %}{% endwith %}
+{% block content %}{% endblock %}
+</main></body></html>

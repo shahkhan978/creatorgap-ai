@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% block content %}
+<h2>Application Settings</h2>
+<div class="card"><form method="post" action="/settings">
+<label>Theme</label><select name="theme"><option value="dark" {% if theme=='dark' %}selected{% endif %}>Dark Mode</option><option value="light" {% if theme=='light' %}selected{% endif %}>Light Mode</option></select>
+<label>Default Country</label><select name="default_country">{% for c in countries %}<option value="{{ c }}" {% if c==s.default_country %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+<label>Default Content Format</label><select name="default_format">{% for f in ['Shorts','Long-form','Mixed'] %}<option {% if f==s.default_format %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+<label>Default Result Count</label><select name="default_count">{% for n in [5,10,15,20] %}<option value="{{ n }}" {% if n|string==s.default_count %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+<button class="btn">Save Settings</button></form>
+<button class="btn secondary" onclick="toggleTheme()">Quick Toggle Theme</button></div>
+<div class="card"><h3>About &amp; Data</h3>
+<p>Version: <b>CreatorGap AI {{ s.version }}</b> — by Sadiq</p>
+<p>Database location: <code>{{ db_path }}</code></p>
+<h4>Backup</h4><p>Click below to download a copy of the SQLite database. Keep it somewhere safe. You can also copy the file manually from the location above while the app is closed.</p>
+<a class="btn" href="/settings/backup">Download Database Backup</a>
+<h4>Restore</h4><p>1) Close CreatorGap AI. 2) Replace the database file at the location above with your backup copy (keep the same file name). 3) Start the app again with start.bat. Your research, saved channels and settings will be restored. API keys stored in the database are restored too — keep backups private.</p></div>
+<div class="card"><h3>Software Updates</h3>
+<p>Current version: <b>CreatorGap AI {{ s.version }}</b>{% if last_check %} · Last checked: {{ last_check }}{% endif %}</p>
+{% if update and update.update_available %}
+<p>✅ <b>Update available: version {{ update.latest }}</b></p>
+{% if update.changelog %}<p>What's new: {{ update.changelog }}</p>{% endif %}
+<form method="post" action="/settings/update/install" onsubmit="return confirm('Download and install version {{ update.latest }}? The app will close and restart to install it. Your research, settings and license are preserved.')">
+<button class="btn">Download &amp; Install Update ({{ update.latest }})</button></form>
+{% elif update and update.error %}
+<p>⚠️ {{ update.error }}</p>
+{% elif update %}
+<p>You are on the latest version.</p>
+{% else %}
+<p>No update check has been run yet.</p>
+{% endif %}
+<form method="post" action="/settings/update/check"><button class="btn secondary">Check for Updates</button></form>
+<p><small>Automatic updates need the developer to set an update manifest URL (see UPDATE_GUIDE.md). Until then, this page honestly says updates are not configured.</small></p>
+</div>
+{% endblock %}

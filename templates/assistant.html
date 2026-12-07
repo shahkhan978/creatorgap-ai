@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block content %}
+<h2>{{ name }}</h2>
+{% if not configured %}
+<div class="card"><h3>Configuration Required</h3>
+<p>This assistant needs its own API key before it can work. A {{ name }} subscription does <b>not</b> pay for API usage — API billing is separate.</p>
+<p>Status: <span class="badge">{{ status }}</span></p>
+<a class="btn" href="/integrations">Configure API Key in Integration Center</a></div>
+{% else %}
+<div class="card"><p>Status: <span class="badge">{{ status }}</span> · Model:
+<form method="get" style="display:inline"><select name="conv" onchange="this.form.submit()" style="width:auto;display:inline-block">
+<option value="">— Conversations —</option>{% for c in conversations %}<option value="{{ c.id }}" {% if current and c.id==current.id %}selected{% endif %}>{{ c.title }}</option>{% endfor %}</select></form>
+<a class="btn secondary small" href="/assistant/{{ provider }}?new=1">New Conversation</a>
+{% if current %}<form method="post" action="/assistant/conv/{{ current.id }}/rename" style="display:inline"><input name="title" value="{{ current.title }}" style="width:180px;display:inline-block"><button class="btn secondary small">Rename</button></form>
+<form method="post" action="/assistant/conv/{{ current.id }}/delete" style="display:inline" onsubmit="return confirm('Delete conversation?')"><button class="btn danger small">Delete</button></form>{% endif %}
+</p>
+<div class="chatbox" id="chatbox">
+{% for m in messages %}<div class="msg {{ m.role }}"><b>{{ 'You' if m.role=='user' else name }}:</b><br>{{ m.content }}
+{% if m.role=='assistant' %}<br><button class="btn secondary small" onclick='copyText({{ m.content|tojson }},this)'>Copy response</button>{% endif %}</div>{% endfor %}
+{% if not messages %}<div class="empty">Ask about niche research, channel analysis, keyword research, content ideas, titles, strategy, competitor analysis or writing help.</div>{% endif %}
+</div>
+<form method="post" action="/assistant/{{ provider }}/send" id="sendform">
+<input type="hidden" name="conv" value="{{ current.id if current else '' }}">
+<select name="model" style="width:auto">{% for mo in models %}<option {% if current and current.model==mo %}selected{% endif %}>{{ mo }}</option>{% endfor %}</select>
+<label style="display:block;margin:6px 0"><input type="checkbox" name="share_context" value="1" style="width:auto"> Share my latest CreatorGap AI research summary with this assistant (only when this box is ticked — research data is never sent automatically)</label>
+<textarea name="message" rows="3" required placeholder="Type your message…"></textarea>
+<button class="btn" onclick="this.textContent='Thinking…'">Send</button>
+<button class="btn secondary" type="button" onclick="document.getElementById('chatbox').innerHTML=''">Clear view</button>
+</form></div>{% endif %}
+{% endblock %}

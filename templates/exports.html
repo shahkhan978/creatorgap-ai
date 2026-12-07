@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block content %}
+<h2>Export Center</h2>
+<div class="card"><p class="muted">Exports contain research data only — API keys, tokens and secrets are NEVER included.</p>
+<table><tr><th>Dataset</th><th>CSV</th><th>Excel (XLSX)</th></tr>
+{% for name,key in [('Research Results','results'),('Saved Channels','saved'),('Verification Reports (Not Found)','verification'),('Keyword Lists','keywords'),('Research History','history')] %}
+<tr><td>{{ name }}</td><td><a class="btn small" href="/export/{{ key }}.csv">Download CSV</a></td><td><a class="btn secondary small" href="/export/{{ key }}.xlsx">Download XLSX</a></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

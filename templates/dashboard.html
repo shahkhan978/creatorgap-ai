@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block content %}
+<h2>Dashboard</h2>
+<div class="grid">
+ {% for label,val in stats %}<div class="card"><div class="stat">{{ val }}</div><div class="label">{{ label }}</div></div>{% endfor %}
+</div>
+<div class="card"><h3>Quick Actions</h3>
+<a class="btn" href="/research/new">Start New Research</a> <a class="btn secondary" href="/results">View Results</a>
+<a class="btn secondary" href="/integrations">Configure APIs</a> <a class="btn secondary" href="/exports">Export Data</a></div>
+<div class="card"><h3>Channel Discovery Chart</h3>
+{% if chart %}<svg width="100%" height="160">{% for v in chart %}<rect x="{{ 20 + loop.index0*55 }}" y="{{ 150 - v[1] }}" width="36" height="{{ v[1] }}" fill="#3B82F6" rx="4"/><text x="{{ 22 + loop.index0*55 }}" y="158" fill="#94A3B8" font-size="9">{{ v[0] }}</text>{% endfor %}</svg>
+<p class="muted">Qualified channels per recent research session (real database data, scaled).</p>
+{% else %}<div class="empty">No research data yet. Run your first research to see discovery charts here.</div>{% endif %}</div>
+<div class="card"><h3>Recent Research Activity</h3>
+{% if recent %}<table><tr><th>Date</th><th>Niche</th><th>Country</th><th>Status</th><th>Qualified</th></tr>
+{% for r in recent %}<tr><td>{{ r.created_at }}</td><td>{{ r.niche }}</td><td>{{ r.country }}</td><td>{{ r.status }}{% if r.status=='running' %} <span class="live-dot"></span> <a href="/research/{{ r.id }}/progress">Live Progress</a>{% endif %}</td><td>{{ r.qualified_count }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No research sessions yet.</div>{% endif %}</div>
+<div class="card"><h3>Latest Saved Channels</h3>
+{% if saved %}<table><tr><th>Channel</th><th>Subscribers</th><th>Niche</th></tr>{% for s in saved %}<tr><td><a href="{{ s.url }}" target="_blank">{{ s.name }}</a></td><td>{{ s.subscriber_count if s.subscriber_count is not none else '—' }}</td><td>{{ s.niche or '' }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No saved channels yet.</div>{% endif %}</div>
+{% endblock %}

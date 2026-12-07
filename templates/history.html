@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h2>Research History</h2>
+<div class="card"><form method="get"><input name="q" placeholder="Search niche…" value="{{ q }}" style="width:45%;display:inline-block">
+<select name="status" style="width:25%;display:inline-block"><option value="">All statuses</option>{% for s in ['draft','keywords_ready','running','complete','partial','error'] %}<option {% if s==status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<button class="btn small">Filter</button></form>
+{% if rows %}<table><tr><th>Date</th><th>Niche</th><th>Country</th><th>Format</th><th>Requested</th><th>Discovered</th><th>Qualified</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.created_at }}</td><td>{{ r.niche }}</td><td>{{ r.country }}</td><td>{{ r.content_format }}</td><td>{{ r.requested_count }}</td><td>{{ r.discovered_count }}</td><td>{{ r.qualified_count }}</td><td>{{ r.status }}</td>
+<td>{% if r.status=='running' %}<span class="live-dot"></span> <a class="btn small" href="/research/{{ r.id }}/progress">Live Progress</a> <a class="btn secondary small" href="/results?session={{ r.id }}">Live Results</a>
+{% else %}<a class="btn secondary small" href="/results?session={{ r.id }}">Open</a>{% endif %}
+<form method="post" action="/history/{{ r.id }}/delete" style="display:inline" onsubmit="return confirm('Delete this research session and its results?')"><button class="btn danger small">Delete</button></form></td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No research sessions found.</div>{% endif %}</div>
+{% endblock %}

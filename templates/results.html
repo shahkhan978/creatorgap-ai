@@ -1,0 +1,113 @@
+{% extends "base.html" %}{% block content %}
+<h2>Research Results{% if session %} — {{ session.niche }} ({{ session.country }}){% endif %}</h2>
+{% if is_live %}
+<div class="card live-panel" id="live-panel" data-session-id="{{ live_session.id }}">
+<div class="live-head"><span class="live-dot" id="live-dot"></span><b id="live-title">Active Research — LIVE</b></div>
+<p style="margin:6px 0">Niche: <b>{{ live_session.niche }}</b> · Country: <b>{{ live_session.country }}</b> · Format: {{ live_session.content_format }}<br>
+Current step: <b id="live-stage">{{ live_session.stage or 'Starting…' }}</b><br>
+Discovered so far: <b id="live-discovered">{{ summary.discovered }}</b> · Qualified so far: <b id="live-qualified">{{ summary.qualified }}</b></p>
+<p class="muted" style="margin:0">New qualified channels appear in the table below automatically as the research finds them — no need to refresh. You can leave this page and come back; the research keeps running.</p>
+</div>
+{% elif live_session %}
+<div class="card live-panel" id="live-panel" data-session-id="{{ live_session.id }}">
+<div class="live-head"><span class="live-dot"></span><b>Active Research — LIVE</b></div>
+<p style="margin:6px 0">A research is running right now: <b>{{ live_session.niche }}</b> ({{ live_session.country }}) — current step: {{ live_session.stage or 'Starting…' }}.
+<a class="btn small" href="/results?session={{ live_session.id }}">Watch Live Results</a>
+<a class="btn secondary small" href="/research/{{ live_session.id }}/progress">Live Progress</a></p>
+</div>
+{% endif %}
+<div class="grid">
+<div class="card"><div class="stat" id="sum-discovered">{{ summary.discovered }}</div><div class="label">Total Discovered</div></div>
+<div class="card"><div class="stat" id="sum-qualified">{{ summary.qualified }}</div><div class="label">Qualified Channels</div></div>
+<div class="card"><div class="stat" id="sum-displayed">{{ summary.displayed }}</div><div class="label">Selected Results</div></div>
+<div class="card"><div class="stat" id="sum-notfound">{{ summary.not_found }}</div><div class="label">Not Found on Facebook</div></div></div>
+<div class="card"><p style="margin:0">Facebook verification uses your connected Facebook account where permitted, plus browser-assisted search.
+<a class="btn" href="/facebook/login" style="background:#1877F2">Continue with Facebook</a>
+<span class="muted">You sign in only on facebook.com — CreatorGap AI never asks for your Facebook password.</span></p></div>
+<div class="card"><form method="get">
+{% if session %}<input type="hidden" name="session" value="{{ session.id }}">{% endif %}
+<input name="q" placeholder="Search channels…" value="{{ q }}" style="width:40%;display:inline-block">
+<select name="format" style="width:20%;display:inline-block"><option value="">All formats</option>{% for f in ['Shorts','Long-form','Mixed','Needs Review'] %}<option {% if f==fmt %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+<select name="sort" style="width:20%;display:inline-block">
+<option value="score" {% if sort=='score' %}selected{% endif %}>Sort: Relevance score</option>
+<option value="subs" {% if sort=='subs' %}selected{% endif %}>Sort: Subscribers</option>
+<option value="views" {% if sort=='views' %}selected{% endif %}>Sort: Total views</option></select>
+<button class="btn small">Apply</button></form>
+{% if channels or is_live %}<table id="results-table"><thead><tr><th>Channel</th><th>Subs</th><th>Format</th><th>Country Evidence ({{ session.country if session else '' }})</th><th>Score</th><th>Latest Video</th><th>Facebook</th><th>Actions</th></tr></thead>
+<tbody id="results-body">
+{% for ch in channels %}<tr>
+<td><a href="{{ ch.url }}" target="_blank"><b class="truncate">{{ ch.name }}</b></a><br><span class="muted">Created: {{ ch.created_date or '—' }} · Videos: {{ ch.total_videos if ch.total_videos is not none else '—' }} · Views: {{ ch.total_views if ch.total_views is not none else '—' }}</span></td>
+<td>{{ ch.subscriber_count }}</td><td><span class="badge">{{ ch.content_format }}</span>{% if ch.format_detail %}<br><span class="muted">{{ ch.format_detail }}{% if ch.shorts_ratio is not none %} · {{ (ch.shorts_ratio * 100) | round | int }}% Shorts{% endif %}</span>{% endif %}</td>
+<td><span class="badge">{{ ch.country_evidence_type or 'Country relevance uncertain' }}</span>{% if ch.channel_country %}<br><span class="muted">YouTube API country: {{ ch.channel_country }}</span>{% endif %}</td>
+<td>{{ ch.overall_score }}{% if ch.score_incomplete %} <span class="muted" title="Score based on incomplete data">*</span>{% endif %}</td>
+<td>{% if ch.latest_video_url %}<a href="{{ ch.latest_video_url }}" target="_blank" class="truncate">{{ ch.latest_video_title }}</a><br><span class="muted">{{ ch.latest_video_date or '' }}</span>{% else %}—{% endif %}</td>
+<td><span class="badge {{ 'found' if ch.fb_status=='FOUND' else ('notfound' if ch.fb_status=='NOT FOUND' else 'unable') }}">{{ ch.fb_status }}</span>{% if ch.fb_status=='FOUND' and ch.fb_page_name %}<br>{{ ch.fb_page_name }}{% endif %}{% if ch.fb_status=='UNABLE TO VERIFY' %}<br><span class="muted">⚠ Manual verification needed</span>{% endif %}</td>
+<td><a class="btn secondary small" href="/channel/{{ ch.id }}">Details</a>
+<form method="post" action="/channel/{{ ch.id }}/save" style="display:inline"><button class="btn small">Save</button></form></td></tr>{% endfor %}</tbody></table>
+<p class="muted">* Score calculated from available evidence only; one or more metrics were unavailable and weights were renormalised transparently.</p>
+{% if session and summary.skipped_repeat %}<p class="muted">{{ summary.skipped_repeat }} channel(s) skipped — shown for this niche in the last 30 days. They can be picked again after 30 days.</p>{% endif %}
+<p class="muted">Country note: YouTube does not publish a country for every channel — channels labelled "Country relevance uncertain" had no country metadata, so their country was not invented. Channels whose YouTube country differs from {{ session.country if session else 'the selected country' }} are excluded from these results.</p>
+<p class="muted">How ranking works: Niche 30% · Country 20% · Virality 20% · Recent content 10% · Consistency 10% · Engagement 10%. Virality = subscribers and views per video — a channel with more subscribers and fewer videos ranks higher.</p>
+{% else %}<div class="empty">No qualified channels to display. Channels must have 1,000–50,000 subscribers and match the niche. Results are never padded with irrelevant channels.</div>{% endif %}</div>
+{% if is_live %}
+<script>
+(function(){
+  const SID = {{ live_session.id }};
+  let failures = 0, stopped = false;
+  function esc(s){ const d = document.createElement('div'); d.textContent = (s === null || s === undefined) ? '' : String(s); return d.innerHTML; }
+  function rowHtml(ch){
+    const fbClass = ch.fb_status === 'FOUND' ? 'found' : (ch.fb_status === 'NOT FOUND' ? 'notfound' : 'unable');
+    let fb = '<span class="badge ' + fbClass + '">' + esc(ch.fb_status) + '</span>';
+    if (ch.fb_status === 'FOUND' && ch.fb_page_name) fb += '<br>' + esc(ch.fb_page_name);
+    if (ch.fb_status === 'UNABLE TO VERIFY') fb += '<br><span class="muted">⚠ Manual verification needed</span>';
+    const latest = ch.latest_video_url
+      ? '<a href="' + esc(ch.latest_video_url) + '" target="_blank" class="truncate">' + esc(ch.latest_video_title) + '</a><br><span class="muted">' + esc(ch.latest_video_date || '') + '</span>'
+      : '—';
+    return '<tr>' +
+      '<td><a href="' + esc(ch.url) + '" target="_blank"><b class="truncate">' + esc(ch.name) + '</b></a><br><span class="muted">Created: ' + esc(ch.created_date || '—') + ' · Videos: ' + (ch.total_videos === null ? '—' : ch.total_videos) + ' · Views: ' + (ch.total_views === null ? '—' : ch.total_views) + '</span></td>' +
+      '<td>' + esc(ch.subscriber_count) + '</td>' +
+      '<td><span class="badge">' + esc(ch.content_format) + '</span>' + (ch.format_detail ? '<br><span class="muted">' + esc(ch.format_detail) + (ch.shorts_ratio !== null && ch.shorts_ratio !== undefined ? ' · ' + Math.round(ch.shorts_ratio * 100) + '% Shorts' : '') + '</span>' : '') + '</td>' +
+      '<td><span class="badge">' + esc(ch.country_evidence_type || 'Country relevance uncertain') + '</span>' + (ch.channel_country ? '<br><span class="muted">YouTube API country: ' + esc(ch.channel_country) + '</span>' : '') + '</td>' +
+      '<td>' + esc(ch.overall_score) + (ch.score_incomplete ? ' <span class="muted" title="Score based on incomplete data">*</span>' : '') + '</td>' +
+      '<td>' + latest + '</td>' +
+      '<td>' + fb + '</td>' +
+      '<td><a class="btn secondary small" href="/channel/' + ch.id + '">Details</a> ' +
+      '<form method="post" action="/channel/' + ch.id + '/save" style="display:inline"><button class="btn small">Save</button></form></td></tr>';
+  }
+  async function tick(){
+    if (stopped) return;
+    try {
+      const sr = await fetch('/research/' + SID + '/status', {headers: {'Accept': 'application/json'}});
+      if (!sr.ok && sr.status !== 404) throw new Error('transient');
+      const st = await sr.json();
+      const stageEl = document.getElementById('live-stage');
+      if (stageEl && st.stage) stageEl.textContent = st.stage;
+      const rr = await fetch('/results/' + SID + '/rows.json');
+      if (!rr.ok) throw new Error('transient');
+      const data = await rr.json();
+      failures = 0;
+      const body = document.getElementById('results-body');
+      if (body) body.innerHTML = data.rows.map(rowHtml).join('');
+      const sm = data.summary || {};
+      const set = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.textContent = v; };
+      set('sum-discovered', sm.discovered); set('sum-qualified', sm.qualified);
+      set('sum-displayed', sm.displayed); set('sum-notfound', sm.not_found);
+      set('live-discovered', sm.discovered); set('live-qualified', sm.qualified);
+      if (st.status === 'complete' || st.status === 'error' || st.status === 'partial') {
+        stopped = true;
+        const dot = document.getElementById('live-dot'); if (dot) dot.classList.add('done');
+        const title = document.getElementById('live-title');
+        if (title) title.textContent = st.status === 'complete' ? 'Research Complete' : 'Research Stopped — Saved Results Below';
+        return;
+      }
+      setTimeout(tick, 3000);
+    } catch (e) {
+      failures++;
+      setTimeout(tick, Math.min(3000 + failures * 1000, 9000));
+    }
+  }
+  setTimeout(tick, 1500);
+})();
+</script>
+{% endif %}
+{% endblock %}

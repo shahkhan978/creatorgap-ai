@@ -1,0 +1,45 @@
+{% extends "base.html" %}{% block content %}
+<h2>{{ ch.name }}</h2>
+<div class="card"><p><a class="btn" href="{{ ch.url }}" target="_blank">Open YouTube Channel</a>
+{% if ch.latest_video_url %}<a class="btn secondary" href="{{ ch.latest_video_url }}" target="_blank">Latest Video</a>{% endif %}</p>
+<table>
+<tr><th>Channel ID</th><td>{{ ch.channel_id }}</td></tr>
+<tr><th>Subscribers</th><td>{{ ch.subscriber_count if ch.subscriber_count is not none else 'Hidden / unavailable (excluded from qualified results)' }}</td></tr>
+<tr><th>Created</th><td>{{ ch.created_date or '—' }}</td></tr>
+<tr><th>Total Views / Videos</th><td>{{ ch.total_views if ch.total_views is not none else '—' }} / {{ ch.total_videos if ch.total_videos is not none else '—' }}</td></tr>
+<tr><th>Content Format</th><td>{{ ch.content_format }}{% if ch.format_detail %} — {{ ch.format_detail }}{% endif %}{% if ch.shorts_ratio is not none %} ({{ (ch.shorts_ratio * 100) | round | int }}% of recent videos are Shorts){% endif %}</td></tr>
+<tr><th>Virality</th><td>{{ ch.subs_per_video if ch.subs_per_video is not none else '—' }} subs per video · {{ ch.avg_views_per_video if ch.avg_views_per_video is not none else '—' }} avg views/video{% if ch.virality_score is not none %} (virality score: {{ ch.virality_score }}){% endif %}<br><span class="muted">More subscribers with fewer videos ranks higher.</span></td></tr>
+<tr><th>Research Country</th><td>{{ ch.country }}</td></tr>
+<tr><th>Country Evidence</th><td><span class="badge">{{ ch.country_evidence_type or 'Country relevance uncertain' }}</span><br>
+<span class="muted">YouTube API country (channel's own metadata): {{ ch.channel_country or 'not provided by YouTube — never invented' }}.
+Classification: <b>Verified country</b> = API country matches the research country · <b>Likely target audience</b> = no API country, but strong regional content evidence · <b>Country relevance uncertain</b> = evidence insufficient or API country differs.</span></td></tr>
+<tr><th>Matched Keywords</th><td>{{ ch.matched_keywords or '—' }}</td></tr>
+<tr><th>Scores (Niche 30% · Country 20% · Virality 20% · Recent 10% · Consistency 10% · Engagement 10%)</th>
+<td>Overall: <b>{{ ch.overall_score }}</b>{% if ch.score_incomplete %} (based on incomplete data){% endif %}<br>
+Niche: {{ ch.niche_relevance if ch.niche_relevance is not none else '—' }} · Country: {{ ch.country_relevance if ch.country_relevance is not none else 'unavailable — not assumed' }} · Virality: {{ ch.virality_score if ch.virality_score is not none else '—' }} · Recent: {{ ch.recent_relevance if ch.recent_relevance is not none else '—' }} · Consistency: {{ ch.consistency if ch.consistency is not none else '—' }} · Engagement: {{ ch.engagement if ch.engagement is not none else '—' }}</td></tr>
+<tr><th>Latest Video</th><td>{{ ch.latest_video_title or '—' }} ({{ ch.latest_video_date or '' }}) — {{ ch.latest_video_views if ch.latest_video_views is not none else '—' }} views</td></tr>
+</table></div>
+<div class="card"><h3>Facebook Verification</h3>
+<p>Channel: <b>{{ ch.name }}</b> · <a href="{{ ch.url }}" target="_blank">{{ ch.url }}</a><br>
+Research country: <b>{{ ch.country }}</b></p>
+<p>Current status: <span class="badge {{ 'found' if ver.status=='FOUND' else ('notfound' if ver.status=='NOT FOUND' else 'unable') }}">{{ ver.status }}</span>
+{% if ver.status=='UNABLE TO VERIFY' %}<span class="badge">⚠ Manual verification needed</span>{% endif %}</p>
+{% if ver.facebook_page_name or ver.method or ver.verified_date %}<table>
+{% if ver.facebook_page_name %}<tr><th>Facebook Page Name</th><td>{{ ver.facebook_page_name }}</td></tr>{% endif %}
+{% if ver.facebook_url %}<tr><th>Facebook Page URL</th><td><a href="{{ ver.facebook_url }}" target="_blank">{{ ver.facebook_url }}</a></td></tr>{% endif %}
+{% if ver.method %}<tr><th>Verification Method</th><td>{{ ver.method }}</td></tr>{% endif %}
+{% if ver.verified_date %}<tr><th>Verification Date</th><td>{{ ver.verified_date }}</td></tr>{% endif %}
+</table>{% endif %}
+<p><a class="btn" href="/facebook/login" style="background:#1877F2">Continue with Facebook</a>
+{% if fb_account %}<span class="muted">Connected account: {{ fb_account }}</span>{% else %}<span class="muted">No Facebook account connected (optional — browser-assisted verification below works without it). You sign in only on facebook.com.</span>{% endif %}</p>
+<p class="muted">Browser-assisted verification: open each structured search link, inspect the results, then record the outcome. A failed, blocked or incomplete search must stay UNABLE TO VERIFY — never mark NOT FOUND unless the search was completed thoroughly and no relevant page exists. Facebook Login does not grant unrestricted page search.</p>
+{% for l in links %}<p><a class="btn secondary small" href="{{ l.url }}" target="_blank">{{ l.label }}</a></p>{% endfor %}
+<form method="post" action="/channel/{{ ch.id }}/verify">
+<label>Status</label><select name="status">{% for s in ['FOUND','NOT FOUND','UNABLE TO VERIFY'] %}<option {% if s==ver.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select>
+<label>Facebook Page Name (if FOUND)</label><input name="facebook_page_name" value="{{ ver.facebook_page_name or '' }}" placeholder="e.g. Channel Name Official">
+<label>Facebook Page URL (if FOUND)</label><input name="facebook_url" value="{{ ver.facebook_url or '' }}" placeholder="https://www.facebook.com/…">
+<label>Verification Method</label><select name="method">{% for m in methods %}<option {% if m==ver.method %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>
+<label>Verification Notes</label><textarea name="notes" rows="3">{{ ver.notes or '' }}</textarea>
+<button class="btn">Save Verification</button></form>
+<form method="post" action="/channel/{{ ch.id }}/save" style="margin-top:10px"><button class="btn secondary">⭐ Save Channel</button></form></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block content %}
+<h2>Saved Channels</h2>
+<div class="card"><form method="get"><input name="q" placeholder="Search…" value="{{ q }}" style="width:30%;display:inline-block">
+<input name="niche" placeholder="Filter niche" value="{{ niche }}" style="width:20%;display:inline-block">
+<input name="country" placeholder="Filter country" value="{{ country }}" style="width:20%;display:inline-block">
+<select name="format" style="width:18%;display:inline-block"><option value="">All formats</option>{% for f in ['Shorts','Long-form','Mixed','Needs Review'] %}<option {% if f==fmt %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+<button class="btn small">Filter</button> <a class="btn secondary small" href="/export/saved.csv">Export CSV</a></form>
+{% if rows %}<table><tr><th>Channel</th><th>Subs</th><th>Niche</th><th>Country</th><th>Format</th><th>Notes</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="{{ r.url }}" target="_blank">{{ r.name }}</a></td><td>{{ r.subscriber_count if r.subscriber_count is not none else '—' }}</td><td>{{ r.niche or '' }}</td><td>{{ r.country or '' }}</td><td>{{ r.content_format or '' }}</td>
+<td><form method="post" action="/saved/{{ r.id }}/notes"><input name="notes" value="{{ r.notes or '' }}"><button class="btn secondary small">Save Note</button></form></td>
+<td><form method="post" action="/saved/{{ r.id }}/remove" onsubmit="return confirm('Remove saved channel?')"><button class="btn danger small">Remove</button></form></td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No saved channels yet. Save channels from Research Results.</div>{% endif %}</div>
+{% endblock %}

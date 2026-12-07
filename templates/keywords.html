@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block content %}
+<h2>Keyword Manager</h2>
+<div class="card"><form method="get"><input name="q" placeholder="Search keywords…" value="{{ q }}" style="width:50%;display:inline-block"><button class="btn small">Search</button></form>
+{% if rows %}<table><tr><th>Keyword</th><th>Niche</th><th>Country</th><th>Trend</th><th>Relevance</th><th>Source</th><th>Session</th><th></th></tr>
+{% for k in rows %}<tr><td><form method="post" action="/keywords/{{ k.id }}/edit" style="display:flex;gap:6px"><input name="keyword" value="{{ k.keyword }}"><button class="btn secondary small">Edit</button></form></td>
+<td>{{ k.niche }}</td><td>{{ k.country }}</td><td>{{ k.trend_direction or '—' }}</td><td>{{ k.relevance_score if k.relevance_score is not none else '—' }}</td><td class="muted">{{ k.source }}</td><td>#{{ k.session_id }}</td>
+<td><form method="post" action="/keywords/{{ k.id }}/delete" onsubmit="return confirm('Delete keyword?')"><button class="btn danger small">Delete</button></form></td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No keywords yet. Keywords are created during research, or add one below.</div>{% endif %}
+<form method="post" action="/keywords/add"><h3>Add Keyword Manually</h3>
+<input name="keyword" required placeholder="Keyword"><input name="niche" placeholder="Niche"><input name="country" placeholder="Country">
+<button class="btn">Add Keyword</button></form></div>
+{% endblock %}

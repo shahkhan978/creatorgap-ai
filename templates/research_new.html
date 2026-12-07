@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block content %}
+<h2>New Research</h2>
+<div class="card"><form method="post" action="/research/new">
+<label>Niche / Topic</label>
+<input name="niche" required placeholder="e.g. Animal Rescue, Cooking, Military Stories">
+<label>Target Country</label>
+<select name="country" required>{% for c in countries %}<option value="{{ c }}" {% if c==default_country %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+<p class="muted">Pick the country you want creators from — the research will search for channels of the country you select here.</p>
+<label>Content Format</label>
+<select name="content_format">{% for f in ['Shorts','Long-form','Mixed'] %}<option {% if f==default_format %}selected{% endif %}>{{ f }}</option>{% endfor %}</select>
+<label>Requested Results (maximum qualified channels)</label>
+<select name="requested_count">{% for n in [5,10,15,20] %}<option value="{{ n }}" {% if n|string==default_count %}selected{% endif %}>{{ n }} Channels</option>{% endfor %}</select>
+<p class="muted">The system discovers a larger candidate pool, applies the strict 1,000–50,000 subscriber filter, ranks by relevance, and returns only the best qualified channels. If fewer qualify, fewer are shown — results are never padded with irrelevant channels.</p>
+<button class="btn">Research Keywords →</button></form></div>
+{% endblock %}
